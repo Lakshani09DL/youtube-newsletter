@@ -2,6 +2,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List, Dict, Any
 from workflow.orchestrator import orchestrator_agent
+import uvicorn
+import os
 
 # FastAPI app
 app = FastAPI(title="YouTube to Newsletter Workflow", version="1.0")
@@ -36,3 +38,7 @@ async def health_check():
     Simple health check endpoint
     """
     return {"status": "ok"}
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 8080))  
+    uvicorn.run("app:app", host="0.0.0.0", port=port)
