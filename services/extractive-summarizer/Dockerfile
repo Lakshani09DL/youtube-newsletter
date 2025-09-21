@@ -18,6 +18,13 @@ RUN pip install --upgrade pip \
 
 
 
+RUN python -c "from sentence_transformers import SentenceTransformer; \
+    SentenceTransformer('BAAI/bge-base-en')" \
+ && python -c "from sentence_transformers import SentenceTransformer; \
+    SentenceTransformer('sentence-transformers/all-mpnet-base-v2')" \
+ && python -c "from transformers import BartTokenizer, BartForConditionalGeneration; \
+    BartTokenizer.from_pretrained('facebook/bart-large-cnn'); \
+    BartForConditionalGeneration.from_pretrained('facebook/bart-large-cnn')"
 COPY . .
 
 ENV PYTHONPATH=/app/src
