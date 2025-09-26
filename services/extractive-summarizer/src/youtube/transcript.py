@@ -1,8 +1,7 @@
 from youtube_transcript_api import YouTubeTranscriptApi
 from dotenv import load_dotenv
 import os
-from youtube_transcript_api import YouTubeTranscriptApi, WebshareProxyConfig
-
+from youtube_transcript_api.proxies import WebshareProxyConfig
 load_dotenv()
 
 proxy_username = os.getenv("PROXY_USERNAME")
