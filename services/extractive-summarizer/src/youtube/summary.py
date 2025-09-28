@@ -55,6 +55,7 @@ def dynamic_top_k(n_sentences, short_k=20, long_k=50):
 # ---------------------------
 # Cluster-based selection 
 # ---------------------------
+'''
 def select_sentences_cluster_with_lead_cosine(text, short_k=20, long_k=50, n_head=2):
     sentences, enriched_embs = get_hierarchical_embeddings(text)
     n_sentences = len(sentences)
@@ -94,7 +95,56 @@ def select_sentences_cluster_with_lead_cosine(text, short_k=20, long_k=50, n_hea
                     break
 
     selected_idx = sorted(selected_idx)[:top_k]
+    return " ".join([sentences[i] for i in selected_idx])'''
+
+def select_sentences_cluster_with_lead_cosine(text, short_k=20, long_k=50, n_head=2):
+    sentences, enriched_embs = get_hierarchical_embeddings(text)
+    n_sentences = len(sentences)
+    if n_sentences == 0:
+        return ""
+
+    top_k = dynamic_top_k(n_sentences, short_k=short_k, long_k=long_k)
+
+    # Always include lead sentences
+    selected_idx = list(range(min(n_head, n_sentences)))
+
+    # If we already reached top_k, truncate
+    selected_idx = selected_idx[:top_k]
+    remaining = top_k - len(selected_idx)
+
+    if remaining > 0 and n_sentences > len(selected_idx):
+        # Cluster remaining sentences
+        cluster_candidates = [i for i in range(n_sentences) if i not in selected_idx]
+        n_clusters = min(remaining, max(1, len(cluster_candidates)//10))
+        if n_clusters > 0:
+            kmeans = KMeans(n_clusters=n_clusters, random_state=42, n_init=10)
+            cluster_embs = enriched_embs[cluster_candidates].cpu().numpy()
+            cluster_ids = kmeans.fit_predict(cluster_embs)
+
+            # Global embedding for cosine similarity
+            global_emb = enriched_embs.mean(dim=0, keepdim=True)
+
+            for cluster_id in range(n_clusters):
+                cluster_idx = [cluster_candidates[i] for i in range(len(cluster_candidates)) if cluster_ids[i]==cluster_id]
+                if not cluster_idx:
+                    continue
+                cluster_vectors = enriched_embs[cluster_idx]
+                sims = util.pytorch_cos_sim(cluster_vectors, global_emb).cpu().numpy().flatten()
+                
+                # Pick top 3 sentences per cluster (or fewer if cluster smaller)
+                top_n = min(3, len(cluster_idx))
+                best_idxs = [cluster_idx[i] for i in sims.argsort()[-top_n:][::-1]]  # descending
+                selected_idx.extend(best_idxs)
+                
+                if len(selected_idx) >= top_k:
+                    break
+
+    # Final selection: sorted and capped to top_k
+    selected_idx = sorted(selected_idx)[:top_k]
     return " ".join([sentences[i] for i in selected_idx])
+
+
+
 
 # ---------------------------
 # Chunked abstractive rewrite
