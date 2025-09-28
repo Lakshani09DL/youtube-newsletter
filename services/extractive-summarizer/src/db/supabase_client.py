@@ -35,3 +35,25 @@ def insert_video(video: dict):
     print("Upsert Successful")
     
 
+def get_video_text(video_id: str) -> str:
+    """
+    Fetch the title and description of a video by its video_id from Supabase.
+    Returns a combined string: "title. description"
+    """
+    response = supabase.table("videos").select("title, description").eq("video_id", video_id).execute()
+    
+    if not response.data:
+        raise ValueError(f"No video found with video_id: {video_id}")
+    
+    video = response.data[0]
+    title = video.get("title", "")
+    description = video.get("description", "")
+    published_date = video.get("published_date", "")
+    
+    return title, description,published_date
+
+
+def update_embedding_id(video_id:str,embedding_id:str):
+    response = supabase.table("videos").update({
+        "embedding_id": embedding_id
+    }).eq("video_id", video_id).execute()
